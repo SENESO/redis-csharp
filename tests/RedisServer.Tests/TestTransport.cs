@@ -45,10 +45,10 @@ internal sealed class TestClient
     }
 
     /// <summary>Reads until the next bytes exactly match <paramref name="expected"/>, then consumes them.</summary>
-    public Task ExpectAsync(string expected, int timeoutMs = 5000) =>
+    public Task ExpectAsync(string expected, int timeoutMs = 10000) =>
         ExpectBytesAsync(Encoding.ASCII.GetBytes(expected), timeoutMs, expected);
 
-    public async Task ExpectBytesAsync(byte[] expectedBytes, int timeoutMs = 5000, string? display = null)
+    public async Task ExpectBytesAsync(byte[] expectedBytes, int timeoutMs = 10000, string? display = null)
     {
         var expected = display ?? $"{expectedBytes.Length} bytes";
         using var timeout = new CancellationTokenSource(timeoutMs);
@@ -74,7 +74,7 @@ internal sealed class TestClient
     }
 
     /// <summary>Reads one CRLF-terminated line, returned without the CRLF (replication-stream headers).</summary>
-    public async Task<string> ReadLineAsync(int timeoutMs = 5000)
+    public async Task<string> ReadLineAsync(int timeoutMs = 10000)
     {
         using var timeout = new CancellationTokenSource(timeoutMs);
         while (true)
@@ -103,8 +103,10 @@ internal sealed class TestClient
         }
     }
 
+    // Reply timeouts are deliberately generous: they bound a hung server, they are not a
+    // latency budget. A test machine running other work can stall a session loop for seconds.
     /// <summary>Reads exactly <paramref name="count"/> raw bytes (a replication snapshot payload).</summary>
-    public async Task<byte[]> ReadBytesAsync(int count, int timeoutMs = 10000)
+    public async Task<byte[]> ReadBytesAsync(int count, int timeoutMs = 20000)
     {
         using var timeout = new CancellationTokenSource(timeoutMs);
         while (_received.Count < count)
@@ -136,7 +138,7 @@ internal sealed class TestClient
     /// <see cref="RespError"/>, integers as <see cref="long"/>, arrays as
     /// <see cref="List{T}"/> of the same, null bulk/array as null.
     /// </summary>
-    public async Task<object?> ReadReplyAsync(int timeoutMs = 5000)
+    public async Task<object?> ReadReplyAsync(int timeoutMs = 10000)
     {
         using var timeout = new CancellationTokenSource(timeoutMs);
         while (true)
@@ -301,7 +303,7 @@ internal sealed class TestClient
     /// appears, then returns the whole text and clears the buffer. For
     /// pipelined bursts whose individual replies are not asserted one by one.
     /// </summary>
-    public async Task<string> CollectUntilAsync(string marker, int timeoutMs = 10000)
+    public async Task<string> CollectUntilAsync(string marker, int timeoutMs = 20000)
     {
         using var timeout = new CancellationTokenSource(timeoutMs);
         while (!CurrentText().Contains(marker, StringComparison.Ordinal))
